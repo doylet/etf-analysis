@@ -1,0 +1,1 @@
+/home/user/etf-analysis/.claude/council/sessions/revive-etf-projects-20261128-2101/acceptance-contract.md

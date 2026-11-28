@@ -1,7 +1,7 @@
 # Council Session: Revive ETF projects, mitigate prior failure patterns
 Date: 2026-11-28
 Session ID: revive-etf-projects-20261128-2101
-Phase: planning
+Phase: action
 Slug: revive-etf-projects
 Profile: balanced
 Backend: workflow

@@ -1,5 +1,5 @@
 {
- "phase": "deliberation",
+ "phase": "verdict",
  "complete": false,
  "idea": "Revive etf-analysis + etf-portfolio-daashboard-v2 while mitigating prior failure patterns",
  "themeName": "Council",
@@ -70,7 +70,28 @@
    "status": "active"
   }
  ],
- "tensionPairs": [],
+ "tensionPairs": [
+  {
+   "a": "Strategist",
+   "b": "Alchemist",
+   "tension": "Thin M1 model vs full ledger row"
+  },
+  {
+   "a": "Craftsman",
+   "b": "Skeptic",
+   "tension": "Guardrail enforcement for agents merging to main"
+  },
+  {
+   "a": "Skeptic",
+   "b": "Advocate",
+   "tension": "Fail loud vs degrade gracefully"
+  },
+  {
+   "a": "Strategist",
+   "b": "Advocate",
+   "tension": "One screen vs three in v1"
+  }
+ ],
  "costEstimate": "~145-215K tokens (6 agents, balanced)",
  "phases": [
   "interview",

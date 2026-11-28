@@ -3,6 +3,10 @@
 ## Overview
 This is a fresh, single-user, hosted portfolio tracker for ASX (AUD) and US-listed (USD) holdings. It is fed by CSV exports from two brokers and reports in AUD, with the native currency shown alongside. Autonomous agents build it. They push to `agent/*` branches, and only CI fast-forwards `main`. Hand-checked golden fixtures from real broker statements decide when a milestone is done. Full rationale: `design.md`.
 
+**Change from design.md (user-approved): host is Cloudflare.** The app runs as a Cloudflare Worker on a doylet.net subdomain. Hono runs natively on Workers. SQLite becomes **D1** via Drizzle, the raw CSV archive goes in **R2**, and the daily market-data job runs as a **Cron Trigger**. Login is **Cloudflare Access**. Backups use D1 Time Travel, plus a scheduled export to R2, or to GCS as an off-platform copy. These replace better-sqlite3, Litestream and Fly.io. The ledger, `core/` and gates are unchanged. Only CI holds the Cloudflare API token, stored as a GitHub Actions secret.
+
+**Broker: CMC Invest only.** It covers both ASX and US holdings, possibly as separate accounts or exports. Parsers are written only from the user's real export files; no column layout is assumed in advance.
+
 **Change from design.md (user-approved): lite M0.** M0 keeps three guardrails: CI-only merges to main, protected golden fixtures, and the route allow-list. The signed-commit guard, assertion-count ratchet with parent-test replay, `core/` lock file, mutation testing and hard diff cap are **deferred**. They get added only if a trigger fires (see Non-Goals).
 
 ## Goals
@@ -43,7 +47,7 @@ This is a fresh, single-user, hosted portfolio tracker for ASX (AUD) and US-list
 **Agent:** Architect
 **Acceptance Criteria:**
 - [ ] The repo has the folders `core/`, `import/`, `server/`, `web/`, `fixtures/golden/`, `scripts/` and no others at the top level.
-- [ ] The stack is TS strict on Node 22, Hono serving the API plus the built SPA, Vite + React + shadcn (primitives only), and better-sqlite3 + Drizzle with forward-only migrations.
+- [ ] The stack is TS strict, with Hono on Cloudflare Workers serving the API plus the built SPA as Workers static assets, Vite + React + shadcn (primitives only), and D1 + Drizzle with forward-only migrations. Local development uses `wrangler dev`.
 - [ ] `make check` runs every quality gate and finishes in under 60s.
 - [ ] dependency-cruiser fails the gate if `core/` imports fs, fetch, DB, `Date.now`, `Math.random`, or anything from `import/`, `server/` or `web/`.
 
@@ -68,8 +72,8 @@ This is a fresh, single-user, hosted portfolio tracker for ASX (AUD) and US-list
 **Description:** As the owner, I want the app live behind a single-user login, so I can use it from anywhere.
 **Agent:** Architect
 **Acceptance Criteria:**
-- [ ] The app is deployed to a host with a persistent volume for SQLite (Fly.io recommended; decide in M0). Continuous backup is set up with Litestream.
-- [ ] Login uses one password hash, or the host's edge auth. Every route except `/login` returns 401 or redirects when not authenticated.
+- [ ] CI deploys the app with `wrangler deploy` to a doylet.net subdomain. D1 Time Travel is enabled, and a weekly D1 export goes to R2 or GCS. One restore drill is completed.
+- [ ] Cloudflare Access protects the whole subdomain with a single allowed identity, and the Worker verifies the Access JWT. Every route except `/login` returns 401 or redirects when not authenticated.
 - [ ] The empty Holdings state shows the text "Import a CSV from your broker." and no placeholder navigation.
 
 #### US-005: Golden harness
@@ -86,7 +90,7 @@ This is a fresh, single-user, hosted portfolio tracker for ASX (AUD) and US-list
 **Agent:** Alchemist
 **Acceptance Criteria:**
 - [ ] The tables are `accounts`, `instruments` (UNIQUE symbol+exchange), `imports` (sha256, parser_version, retracted_at, raw bytes), `transactions` (the full row from design.md, fixed at M1), `price_daily` and `fx_daily`.
-- [ ] There is one strict parser per broker version. Dates are parsed explicitly as DD/MM. An unknown header saves nothing and shows the detected headers.
+- [ ] There is one strict parser per CMC Invest export type and version, built from the user's real files. Dates are parsed explicitly as DD/MM. An unknown header saves nothing and shows the detected headers.
 - [ ] FX is fixed at import: the broker's rate if present, otherwise the trade-date close within ±3 business days. If neither exists, the row is blocking.
 - [ ] Money is integer minor units plus currency, and quantity, price and FX are decimal strings. Adding across currencies is a type error.
 - [ ] Every transaction type is handled or explicitly throws `unimplemented`.
@@ -104,7 +108,7 @@ This is a fresh, single-user, hosted portfolio tracker for ASX (AUD) and US-list
 **Description:** As the owner, I want prices and FX cached daily, so a provider outage shows as Stale and never as a wrong number.
 **Agent:** Architect
 **Acceptance Criteria:**
-- [ ] `POST /api/jobs/refresh-market-data` (bearer token) upserts `price_daily`/`fx_daily` through a `PriceProvider` with a primary and a fallback source.
+- [ ] A Cron Trigger (`scheduled` handler) upserts `price_daily`/`fx_daily` through a `PriceProvider` with a primary and a fallback source.
 - [ ] No request path calls a market-data API.
 - [ ] `value()` returns `known | stale | unavailable`. The limits come from `.guard/limits.json`: price 5 trading days, FX ±3 business days.
 - [ ] Daily moves over ±25% are flagged.
@@ -153,10 +157,10 @@ This is a fresh, single-user, hosted portfolio tracker for ASX (AUD) and US-list
 ## User-only tasks (blocking)
 - **U-1 (now):** rotate the Alpha Vantage key committed in `etf-analysis/config/settings.py`, and check that the old GCP and Cloud Run resources are not still billing.
 - **U-2 (before M1):** provide 2–3 real, redacted CSVs per broker plus broker-reported holdings, cost base and dividend totals, and hand-check each `expected.json`. Fixtures go in a private repo.
-- **U-3 (M0):** name the two brokers and confirm the host.
+- **U-3 (M0):** done. The host is Cloudflare on doylet.net and the broker is CMC Invest. Still needed: create the repo, add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub Actions secrets, and set up an Access application for the subdomain.
 
 ## Technical Notes
 See design.md for the `core/` signatures, ledger row, API list and status model. The architecture consists of the boundary config, `db/schema.ts`, the route allow-list and the `core/` signatures. Changing any of these needs a DECISIONS.md entry of 5 lines or fewer, committed by the user.
 
 ## Dependencies
-Node 22, hono, react, vite, shadcn/ui, better-sqlite3, drizzle-orm, decimal.js (in `core/money.ts` only), vitest, dependency-cruiser, eslint. Host with a volume (Fly.io), Litestream, a price provider (yfinance-compatible or paid) plus a fallback, and an FX source (for example RBA or Frankfurter).
+wrangler, hono, react, vite, shadcn/ui, drizzle-orm (D1), decimal.js (in `core/money.ts` only), vitest, dependency-cruiser, eslint. Cloudflare Workers + D1 + R2 + Access + Cron Triggers on doylet.net, with GCS optional for off-platform backup, a price provider (yfinance-compatible or paid) plus a fallback, and an FX source (for example RBA or Frankfurter).

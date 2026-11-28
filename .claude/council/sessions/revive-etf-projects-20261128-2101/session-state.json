@@ -1,0 +1,83 @@
+{
+ "phase": "deliberation",
+ "complete": false,
+ "idea": "Revive etf-analysis + etf-portfolio-daashboard-v2 while mitigating prior failure patterns",
+ "themeName": "Council",
+ "sessionId": "revive-etf-projects-20261128-2101",
+ "date": "2026-11-28",
+ "mode": "standard",
+ "profile": "balanced",
+ "backend": "workflow",
+ "roster": [
+  {
+   "name": "Strategist",
+   "color": "#facc15",
+   "score": 10,
+   "rationale": "Scope control and a hard v1 finish line",
+   "skills": [
+    "mvp-scoping"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Craftsman",
+   "color": "#a78bfa",
+   "score": 10,
+   "rationale": "Agent guardrails and calc test strategy",
+   "skills": [
+    "testing-strategy"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Skeptic",
+   "color": "#f87171",
+   "score": 9,
+   "rationale": "Failure modes of prior attempt and autonomous agents",
+   "skills": [
+    "failure-mode-analysis"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Architect",
+   "color": "#60a5fa",
+   "score": 9,
+   "rationale": "Stack choice and minimal non-churning architecture",
+   "skills": [
+    "codebase-context"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Alchemist",
+   "color": "#818cf8",
+   "score": 8,
+   "rationale": "CSV ingestion, FX, cost-basis data model",
+   "skills": [
+    "schema-evaluation"
+   ],
+   "status": "active"
+  },
+  {
+   "name": "Advocate",
+   "color": "#4ade80",
+   "score": 6,
+   "rationale": "Minimal UI, v2 reuse without scope growth",
+   "skills": [
+    "journey-mapping"
+   ],
+   "status": "active"
+  }
+ ],
+ "tensionPairs": [],
+ "costEstimate": "~145-215K tokens (6 agents, balanced)",
+ "phases": [
+  "interview",
+  "assembly",
+  "deliberation",
+  "verdict",
+  "planning",
+  "verification"
+ ]
+}

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<!-- Council live session page template (F11).
+     Filled by render-session.py, never by an LLM: every {{PLACEHOLDER}} is
+     substituted programmatically. A copy of this file is placed in each
+     session dir at setup so upgrades never break an in-flight session.
+     Pure HTML asset: exempt from skill prose token budgets by design
+     (governance hooks scope ^skills/.*\.md$). -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+(function () {
+  var KEY = "council-live-view:" + location.pathname;
+  function keyFor(d) {
+    var card = d.closest(".card");
+    var title = card ? card.querySelector(".card-title") : null;
+    var section = d.closest("section");
+    var summary = d.querySelector("summary");
+    return [
+      section ? section.id : "",
+      title ? title.textContent : "",
+      summary ? summary.textContent : ""
+    ].join("|");
+  }
+  try {
+    var saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
+    if (saved) {
+      addEventListener("DOMContentLoaded", function () {
+        var open = saved.open || [];
+        document.querySelectorAll("details").forEach(function (d) {
+          if (open.indexOf(keyFor(d)) !== -1) d.open = true;
+        });
+        scrollTo(0, saved.y || 0);
+      });
+    }
+  } catch (e) {}
+  setTimeout(function () {
+    try {
+      var open = [];
+      document.querySelectorAll("details").forEach(function (d) {
+        if (d.open) open.push(keyFor(d));
+      });
+      sessionStorage.setItem(KEY, JSON.stringify({ open: open, y: scrollY }));
+    } catch (e) {}
+    location.reload();
+  }, 10000);
+})();
+</script>
+<title>Council Live: Revive etf-analysis + etf-portfolio-daashboard-v2 while miti</title>
+<style>
+  :root {
+    --bg: #101218; --panel: #171a22; --panel-2: #1c202a;
+    --line: rgba(232,230,225,0.09); --text: #e8e6e1; --muted: #9ba0ab;
+    --faint: #6b7078; --gate: #e5b95c;
+    --ok: #34d399;
+    --serif-display: "Fraunces", Georgia, serif;
+    --serif-body: "Newsreader", Georgia, serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f6f4ef; --panel: #ffffff; --panel-2: #efece5;
+      --line: rgba(24,26,34,0.12); --text: #1c1e26; --muted: #5b6068;
+      --faint: #8a8f98;
+    }
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  body { background: var(--bg); color: var(--text); font-family: var(--serif-body); font-size: 16.5px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 32px; }
+  header { padding: 56px 0 0; }
+  .kicker { font-family: var(--mono); font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); display: flex; gap: 16px; flex-wrap: wrap; }
+  .kicker .sep { color: var(--faint); }
+  h1 { font-family: var(--serif-display); font-weight: 500; font-size: clamp(30px,4.5vw,50px); line-height: 1.08; letter-spacing: -0.015em; margin: 20px 0 10px; max-width: 24ch; }
+  .spectrum { height: 3px; margin: 28px 0 0; background: linear-gradient(90deg, #facc15 0%, #facc15 17%, #a78bfa 17%, #a78bfa 33%, #f87171 33%, #f87171 50%, #60a5fa 50%, #60a5fa 67%, #818cf8 67%, #818cf8 83%, #4ade80 83%, #4ade80 100%); }
+  .bench { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 16px 0 0; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+  .bench span { display: inline-flex; align-items: center; gap: 7px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+  .tracker { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 30px 0 0; font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .tracker li { padding: 6px 14px; border: 1px solid var(--line); border-radius: 99px; color: var(--faint); }
+  .tracker li.t-done { color: var(--ok); border-color: rgba(52,211,153,0.4); }
+  .tracker li.t-active { color: var(--gate); border-color: rgba(229,185,92,0.5); }
+  section { padding: 56px 0 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+  h2 { font-family: var(--serif-display); font-weight: 500; font-size: 28px; letter-spacing: -0.01em; }
+  h3 { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin: 26px 0 12px; }
+  .badge { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; padding: 3px 10px; border-radius: 99px; display: inline-block; }
+  .b-pending { color: var(--faint); border: 1px solid var(--line); }
+  .b-active { color: var(--gate); border: 1px solid rgba(229,185,92,0.5); }
+  .b-done { color: var(--ok); border: 1px solid rgba(52,211,153,0.4); }
+  .muted { color: var(--faint); font-style: italic; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px 14px; }
+  .card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .card-title { font-family: var(--serif-display); font-size: 17px; font-weight: 500; flex: 1; }
+  details { margin-top: 10px; }
+  summary { font-family: var(--mono); font-size: 12px; color: var(--muted); cursor: pointer; }
+  .card-body { padding: 12px 2px 2px; font-size: 14.5px; }
+  .card-body h3, .card-body h4, .card-body h5, .card-body h6 { margin: 14px 0 6px; }
+  .card-body p, .card-body ul, .card-body ol { margin: 8px 0; }
+  .card-body ul, .card-body ol { padding-left: 20px; }
+  .prose { max-width: 76ch; font-size: 15px; }
+  .prose p, .prose ul, .prose ol { margin: 10px 0; }
+  .prose ul, .prose ol { padding-left: 22px; }
+  .prose h3, .prose h4, .prose h5, .prose h6 { margin: 20px 0 8px; }
+  pre { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 10px 0; }
+  code { font-family: var(--mono); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th { font-family: var(--mono); font-size: 11.5px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .tbl-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; }
+  .pair { display: inline-flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; margin: 0 8px 8px 0; font-size: 14px; }
+  .pair .vs { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+  .footer-note { margin: 72px 0 56px; border-top: 1px solid var(--line); padding-top: 20px; font-family: var(--mono); font-size: 12.5px; color: var(--faint); line-height: 1.7; }
+  .footer-note b { color: var(--muted); font-weight: 500; }
+  a { color: var(--gate); }
+  @media (max-width: 820px) { body { font-size: 15.5px; } .cards { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <div class="kicker">
+    <span>Council Live Session</span><span class="sep">/</span>
+    <span>revive-etf-projects-20261128-2101</span><span class="sep">/</span>
+    <span>2026-11-28</span><span class="sep">/</span>
+    <span>standard &middot; balanced &middot; workflow</span>
+  </div>
+  <h1>Revive etf-analysis + etf-portfolio-daashboard-v2 while mitigating prior failure patterns</h1>
+  <div class="spectrum" role="presentation"></div>
+  <div class="bench" aria-label="Council bench"><span><i class="dot" style="background:#facc15"></i>Strategist</span><span><i class="dot" style="background:#a78bfa"></i>Craftsman</span><span><i class="dot" style="background:#f87171"></i>Skeptic</span><span><i class="dot" style="background:#60a5fa"></i>Architect</span><span><i class="dot" style="background:#818cf8"></i>Alchemist</span><span><i class="dot" style="background:#4ade80"></i>Advocate</span></div>
+  <ol class="tracker" aria-label="Phase tracker"><li class="t-done">Interview</li><li class="t-done">Assembly</li><li class="t-active">Deliberation</li><li>Verdict</li><li>Planning</li><li>Verification</li></ol>
+</header>
+
+<section class="wrap" id="interview"><div class="sec-head"><h2>Interview</h2><span class="badge b-done">Complete</span></div><div class="prose"><h4>Round 1</h4>
+<p><strong>Q:</strong> What should the revived app mainly do for you? <strong>A:</strong> Both, tracking first.</p>
+<p><strong>Q:</strong> How much of the old code are you willing to give up? <strong>A:</strong> Fresh start.</p>
+<p><strong>Q:</strong> Where do your actual transactions come from today? <strong>A:</strong> Broker CSV exports.</p>
+<p><strong>Q:</strong> How do you want AI coding agents involved this time? <strong>A:</strong> Autonomous with guardrails.</p>
+<h4>Round 2</h4>
+<p><strong>Q:</strong> Which brokers and markets are your holdings in? <strong>A:</strong> AU broker with ASX ETFs, plus US-listed holdings.</p>
+<p><strong>Q:</strong> Which numbers must be correct before v1 counts as done? <strong>A:</strong> Holdings and market value; cost basis and gains; dividend income. (Returns/TWR and tax figures excluded from v1.)</p>
+<p><strong>Q:</strong> Who will use the app, and where should it run? <strong>A:</strong> Just me, hosted.</p>
+<p><strong>Q:</strong> Language preference? <strong>A:</strong> Council decides.</p></div><details><summary>Interview summary</summary><div class="card-body prose"><h3>Interview Summary: Revive ETF projects without repeating prior failure patterns</h3>
+<h4>Core Intent</h4>
+<p>A single-user, hosted portfolio tracker for AU (ASX, AUD) and US-listed (USD) holdings, fed by broker CSV exports. v1 must show correct holdings/market value, cost basis with realised/unrealised gains, and dividend income. Analysis features (simulation, optimisation) come later, one at a time.</p>
+<h4>Key Decisions Made</h4>
+<ul><li>Purpose: tracking first, analysis later.</li><li>Fresh repo. Old Python calc logic may be ported only after verification. dashboard-v2 is a visual reference.</li><li>Data input: broker CSV exports (AU broker + US broker), multi-currency AUD/USD.</li><li>v1 done = holdings &amp; market value, cost basis &amp; gains, dividend income. TWR/MWR and CGT reporting are out of v1.</li><li>Hosting: just me, hosted, simple login.</li><li>AI workflow: autonomous agents with guardrails (must pass tests/checks before merging to main; user does not use PRs).</li></ul>
+<h4>Prior failure patterns to mitigate (evidence from etf-analysis git history)</h4>
+<ul><li>Architecture rewritten ~5 times in 6 days (Streamlit → shadcn → adapters → SOLID → removed SOLID → refactor phases).</li><li>74 commits, 30 of them fixes; commits of 60–88k lines; 16 commits from Copilot agent PRs.</li><li>~24.6k lines of specs/docs vs ~26k Python + 13.5k TS; spec-kit + constitution v1.0→1.3.1 in a week; 9 agent definitions.</li><li>Wrong financial numbers (double /100, cost basis reconstruction).</li><li>Scope creep: 14 widgets at 10–70% feature parity after rewrites.</li></ul>
+<h4>Open Questions for Deliberation</h4>
+<ul><li>Stack: TypeScript-only vs Python core + React UI (user deferred to council).</li><li>What guardrails make unattended agents safe (tests, golden files, diff-size limits, architecture lock)?</li><li>How to verify financial correctness (golden datasets from real broker statements; AU-specific rules like AMIT cost-base adjustments, DRP).</li><li>FX handling: trade-date FX vs current FX for AUD reporting of USD holdings.</li><li>Price data source reliability (yfinance is unofficial).</li><li>How much of v2&#x27;s UI to reuse, and how to stop UI work from expanding scope.</li><li>How to cap process/documentation overhead.</li></ul>
+<h4>Perspective Relevance Scores</h4>
+<div class="tbl-wrap"><table><thead><tr><th>Perspective</th><th>Score (0-5)</th><th>Rationale</th></tr></thead><tbody><tr><td>Strategist</td><td>5</td><td>Scope control and a hard v1 finish line are the core problem</td></tr><tr><td>Craftsman</td><td>5</td><td>Guardrails for autonomous agents, test strategy for calc correctness</td></tr><tr><td>Skeptic</td><td>5</td><td>Failure-mode analysis of the previous attempt and of autonomous agents</td></tr><tr><td>Architect</td><td>4</td><td>Stack decision, minimal architecture that won&#x27;t churn</td></tr><tr><td>Alchemist</td><td>4</td><td>CSV ingestion, multi-currency, cost-basis data model</td></tr><tr><td>Advocate</td><td>3</td><td>Minimal useful UI; how to reuse v2 without scope growth</td></tr><tr><td>Operator</td><td>3</td><td>Cheap single-user hosting, CI gates (overlaps Craftsman)</td></tr><tr><td>Guardian</td><td>2</td><td>Personal financial data, single user</td></tr><tr><td>Others</td><td>0-1</td><td>Not relevant</td></tr></tbody></table></div></div></details></section>
+<section class="wrap" id="assembly"><div class="sec-head"><h2>Assembly</h2><span class="badge b-done">Complete</span></div><div class="tbl-wrap"><table><thead><tr><th>Agent</th><th>Score</th><th>Rationale</th><th>Loaded skills</th></tr></thead><tbody><tr><td><i class="dot" style="background:#facc15"></i> Strategist</td><td>10</td><td>Scope control and a hard v1 finish line</td><td>mvp-scoping</td></tr><tr><td><i class="dot" style="background:#a78bfa"></i> Craftsman</td><td>10</td><td>Agent guardrails and calc test strategy</td><td>testing-strategy</td></tr><tr><td><i class="dot" style="background:#f87171"></i> Skeptic</td><td>9</td><td>Failure modes of prior attempt and autonomous agents</td><td>failure-mode-analysis</td></tr><tr><td><i class="dot" style="background:#60a5fa"></i> Architect</td><td>9</td><td>Stack choice and minimal non-churning architecture</td><td>codebase-context</td></tr><tr><td><i class="dot" style="background:#818cf8"></i> Alchemist</td><td>8</td><td>CSV ingestion, FX, cost-basis data model</td><td>schema-evaluation</td></tr><tr><td><i class="dot" style="background:#4ade80"></i> Advocate</td><td>6</td><td>Minimal UI, v2 reuse without scope growth</td><td>journey-mapping</td></tr></tbody></table></div><p class="muted">Estimated cost: ~145-215K tokens (6 agents, balanced)</p></section>
+<section class="wrap" id="deliberation"><div class="sec-head"><h2>Deliberation</h2><span class="badge b-active">In progress</span></div><h3>Round 1: Position</h3><div class="cards"><div class="card"><div class="card-head"><i class="dot" style="background:#facc15"></i><span class="card-title">Strategist</span><span class="badge b-pending">Pending</span></div></div><div class="card"><div class="card-head"><i class="dot" style="background:#a78bfa"></i><span class="card-title">Craftsman</span><span class="badge b-pending">Pending</span></div></div><div class="card"><div class="card-head"><i class="dot" style="background:#f87171"></i><span class="card-title">Skeptic</span><span class="badge b-pending">Pending</span></div></div><div class="card"><div class="card-head"><i class="dot" style="background:#60a5fa"></i><span class="card-title">Architect</span><span class="badge b-pending">Pending</span></div></div><div class="card"><div class="card-head"><i class="dot" style="background:#818cf8"></i><span class="card-title">Alchemist</span><span class="badge b-pending">Pending</span></div></div><div class="card"><div class="card-head"><i class="dot" style="background:#4ade80"></i><span class="card-title">Advocate</span><span class="badge b-pending">Pending</span></div></div></div></section>
+<section class="wrap" id="verdict"><div class="sec-head"><h2>Verdict</h2><span class="badge b-pending">Pending</span></div><p class="muted">Synthesis has not produced a design yet.</p></section>
+<section class="wrap" id="planning"><div class="sec-head"><h2>Planning</h2><span class="badge b-pending">Pending</span></div><p class="muted">Planning has not produced a PRD yet.</p></section>
+<section class="wrap" id="verification"><div class="sec-head"><h2>Verification</h2><span class="badge b-pending">Pending</span></div><p class="muted">Verification has not started.</p></section>
+
+<div class="wrap footer-note">
+  <b>Live window:</b> this page regenerates from the session directory as agents write; markdown files remain the artifacts of record.<br>
+  <b>Approvals:</b> all decisions happen in the Claude Code session, never here.
+</div>
+
+</body>
+</html>
